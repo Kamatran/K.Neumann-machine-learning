@@ -8,6 +8,9 @@ import pandas as pd
 from sklearn.linear_model import LinearRegression
 from sklearn.preprocessing import StandardScaler, PolynomialFeatures
 from sklearn.metrics import mean_squared_error
+from sklearn.pipeline import Pipeline
+'''
+Plik zawiera poprawki oznaczone komentarzami. Zmiana potrzebna do w04 Z0'''
 
 if __name__ == "__main__":
     setup("w01-transforms")
@@ -60,7 +63,6 @@ if __name__ == "__main__":
                 X_va = pd.DataFrame(scaler.transform(X_va), columns=base_features, index=X_va.index)
             
             model = LinearRegression().fit(X_tr, y_train)
-            
             preds_va = model.predict(X_va)
             va_mse = mean_squared_error(y_val, preds_va)
             mlflow.log_metric("val_mse", va_mse)
@@ -113,9 +115,22 @@ if __name__ == "__main__":
             X_te = pd.DataFrame(scaler.transform(X_te), columns=base_features, index=X_te.index)
         
         final_model = LinearRegression().fit(X_tr, y_train)
+        # --------------DODANE----------------
+        if best_variant in ["poly2", "poly3"]:
+            pipeline = Pipeline([
+                ('scaler', scaler),
+                ('poly', poly),
+                ('model', final_model)
+            ])
+        else:
+            pipeline = Pipeline([
+                ('scaler', scaler),
+                ('model', final_model)
+            ])
+        # --------------KONIEC---------------
         
         info = mlflow.sklearn.log_model(
-            final_model, 
+            pipeline, # było final_model
             name="model", 
             input_example=X_tr.head(5),
             registered_model_name="california-linear"
